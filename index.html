@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apprendre les États-Unis</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#17243a;--navy:#132b4b;--blue:#2563eb;--bg:#f3f6fb;--line:#dce4ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(115deg,#102744,#24558b);color:white;padding:22px clamp(16px,4vw,42px)}
+header h1{margin:0 0 5px;font-size:clamp(1.45rem,3vw,2.1rem)}header p{margin:0;color:#dbeafe}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px clamp(12px,3vw,28px);background:white;border-bottom:1px solid var(--line)}
+.tab{border:1px solid var(--line);border-radius:999px;background:white;padding:9px 15px;font:inherit;font-weight:650;cursor:pointer;color:#34445b}
+.tab.active{background:var(--navy);color:white;border-color:var(--navy)}
+main{max-width:1600px;margin:auto;padding:14px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 3px 14px #18304a0a;min-width:0}
+#map{height:calc(100vh - 205px);min-height:560px;border-radius:11px;background:#e8f0f8}
+.mapbox{padding:10px;overflow:hidden}
+h2{font-size:1.13rem;margin:0 0 12px}h3{font-size:1rem;margin:18px 0 8px}
+label{display:block;font-weight:650;font-size:.86rem;margin:12px 0 5px}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:white;font:inherit}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+.stat{background:#f1f5fb;border-radius:10px;padding:9px}.stat b{display:block;font-size:1.3rem;color:var(--navy)}.stat span{font-size:.72rem;color:#64748b}
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:.76rem;color:#58677c;margin:12px 0}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+#state-list{display:grid;gap:6px;max-height:250px;overflow:auto;margin-top:8px}
+.state-row{display:flex;align-items:center;gap:9px;text-align:left;background:white;border:1px solid #e3e9f1;border-radius:9px;padding:7px;cursor:pointer;font:inherit}
+.state-row:hover{border-color:var(--blue);background:#f5f8ff}.state-row img{width:42px;height:27px;object-fit:contain;border:1px solid #e5e7eb;background:white}
+.state-row span{font-size:.85rem}.state-row small{display:block;color:#64748b}
+#detail{line-height:1.5}.flag-large{display:block;width:min(100%,240px);height:125px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+#quiz-panel{grid-column:1/-1;display:none}.quiz-card{max-width:720px;margin:auto}.quiz-meta{color:#64748b;font-size:.85rem}
+.answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}
+.answer{border:1px solid var(--line);background:white;border-radius:10px;padding:12px;text-align:left;font:inherit;cursor:pointer}.answer:hover{border-color:var(--blue);background:#eff6ff}.answer:disabled{cursor:default}
+.primary{border:0;background:var(--blue);color:white;border-radius:9px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}.secondary{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 14px;font:inherit;cursor:pointer}
+#feedback{padding:12px;border-radius:9px;margin:10px 0;display:none}.good{background:#e8f7ed;color:#17633a}.bad{background:#fff0ed;color:#963c2b}
+.progress{height:8px;background:#e8edf5;border-radius:20px;overflow:hidden;margin:12px 0}.progress span{height:100%;display:block;background:#2563eb;width:0}
+.hidden{display:none!important}.muted{color:#64748b;font-size:.83rem;line-height:1.5}
+footer{max-width:1600px;margin:auto;padding:0 18px 18px;color:#64748b;font-size:.76rem}
+.leaflet-popup-content{min-width:170px}.leaflet-popup-content img{width:130px;height:70px;object-fit:contain;margin-top:6px}
+@media(max-width:900px){main{grid-template-columns:1fr}#map{height:60vh;min-height:420px}#quiz-panel{grid-column:auto}}
+@media(max-width:520px){.answer-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+</style></head>
+<body>
+<header><h1>🇺🇸 Apprendre les États-Unis</h1><p>Explore les 50 États, découvre leurs drapeaux et leurs capitales, puis entraîne-toi avec un quiz.</p></header>
+<nav>
+<button class="tab active" data-tab="explore">🗺️ Explorer la carte</button>
+<button class="tab" data-tab="quiz">🎯 Quiz de mémorisation</button>
+</nav>
+<main>
+<aside class="panel" id="explore-side">
+<h2>Explorer les États</h2>
+<div class="stats"><div class="stat"><b>50</b><span>États</span></div><div class="stat"><b>50</b><span>Capitales</span></div><div class="stat"><b id="shown-count">50</b><span>Résultats</span></div></div>
+<label for="search">Rechercher un État ou une capitale</label><input id="search" placeholder="Ex. Texas, Austin, Alaska…">
+<label for="region">Filtrer par région</label><select id="region"><option value="">Toutes les régions</option><option>Nord-Est</option><option>Midwest</option><option>Sud</option><option>Ouest</option></select>
+<div class="legend">
+<span><i class="swatch" style="background:#8bb8e8"></i>Nord-Est</span><span><i class="swatch" style="background:#a7cfa7"></i>Midwest</span><span><i class="swatch" style="background:#f2c879"></i>Sud</span><span><i class="swatch" style="background:#c2a8df"></i>Ouest</span>
+</div>
+<h3>Fiche de l'État</h3><div id="detail" class="muted">Clique sur un État sur la carte ou dans la liste pour voir son drapeau et sa capitale.</div>
+<h3>Les 50 États</h3><div id="state-list"></div>
+</aside>
+<section class="panel mapbox" id="map-panel"><div id="map" aria-label="Carte interactive des 50 États américains"></div></section>
+<section class="panel" id="quiz-panel">
+<div class="quiz-card">
+<h2>🎯 Quiz : mémorise les États américains</h2>
+<p class="muted">Choisis un mode, réponds aux questions et observe ton score. Les questions sont mélangées à chaque nouvelle partie.</p>
+<label for="quiz-mode">Type de question</label><select id="quiz-mode"><option value="mixed">Mélange : capitale et emplacement</option><option value="capital">Trouver la capitale</option><option value="state">Trouver l'État sur la carte</option><option value="flag">Reconnaître le drapeau</option></select>
+<div class="stats"><div class="stat"><b id="score">0</b><span>Bonnes réponses</span></div><div class="stat"><b id="question-number">0/10</b><span>Question</span></div><div class="stat"><b id="streak">0</b><span>Série</span></div></div>
+<div class="progress"><span id="progress-bar"></span></div>
+<div id="quiz-content"><p>Prêt à tester tes connaissances ?</p><button class="primary" id="start-quiz">Commencer le quiz</button></div>
+<div id="feedback"></div><button class="primary hidden" id="next-question">Question suivante</button>
+</div></section>
+</main>
+<footer>Les limites des États sont fournies par un jeu de données GeoJSON public. Les drapeaux sont chargés depuis Wikimedia Commons. Une connexion Internet est nécessaire.</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const data=[
+["Alabama","Alabama","Montgomery",32.8067,-86.7911,"Sud","AL"],["Alaska","Alaska","Juneau",61.3707,-152.4044,"Ouest","AK"],["Arizona","Arizona","Phoenix",33.7298,-111.4312,"Ouest","AZ"],["Arkansas","Arkansas","Little Rock",34.9697,-92.3731,"Sud","AR"],["California","Californie","Sacramento",36.1162,-119.6816,"Ouest","CA"],["Colorado","Colorado","Denver",39.0598,-105.3111,"Ouest","CO"],["Connecticut","Connecticut","Hartford",41.5978,-72.7554,"Nord-Est","CT"],["Delaware","Delaware","Dover",39.3185,-75.5071,"Sud","DE"],["Florida","Floride","Tallahassee",27.7663,-81.6868,"Sud","FL"],["Georgia","Géorgie","Atlanta",33.0406,-83.6431,"Sud","GA"],["Hawaii","Hawaï","Honolulu",21.0943,-157.4983,"Ouest","HI"],["Idaho","Idaho","Boise",44.2405,-114.4788,"Ouest","ID"],["Illinois","Illinois","Springfield",40.3495,-88.9861,"Midwest","IL"],["Indiana","Indiana","Indianapolis",39.8494,-86.2583,"Midwest","IN"],["Iowa","Iowa","Des Moines",42.0115,-93.2105,"Midwest","IA"],["Kansas","Kansas","Topeka",38.5266,-96.7265,"Midwest","KS"],["Kentucky","Kentucky","Frankfort",37.6681,-84.6701,"Sud","KY"],["Louisiana","Louisiane","Baton Rouge",31.1695,-91.8678,"Sud","LA"],["Maine","Maine","Augusta",44.6939,-69.3819,"Nord-Est","ME"],["Maryland","Maryland","Annapolis",39.0639,-76.8021,"Sud","MD"],["Massachusetts","Massachusetts","Boston",42.2302,-71.5301,"Nord-Est","MA"],["Michigan","Michigan","Lansing",43.3266,-84.5361,"Midwest","MI"],["Minnesota","Minnesota","Saint Paul",45.6945,-93.9002,"Midwest","MN"],["Mississippi","Mississippi","Jackson",32.7416,-89.6787,"Sud","MS"],["Missouri","Missouri","Jefferson City",38.4561,-92.2884,"Midwest","MO"],["Montana","Montana","Helena",46.9219,-110.4544,"Ouest","MT"],["Nebraska","Nebraska","Lincoln",41.1254,-98.2681,"Midwest","NE"],["Nevada","Nevada","Carson City",38.3135,-117.0554,"Ouest","NV"],["New Hampshire","New Hampshire","Concord",43.4525,-71.5639,"Nord-Est","NH"],["New Jersey","New Jersey","Trenton",40.2989,-74.5210,"Nord-Est","NJ"],["New Mexico","Nouveau-Mexique","Santa Fe",34.8405,-106.2485,"Ouest","NM"],["New York","New York","Albany",42.1657,-74.9481,"Nord-Est","NY"],["North Carolina","Caroline du Nord","Raleigh",35.6301,-79.8064,"Sud","NC"],["North Dakota","Dakota du Nord","Bismarck",47.5289,-99.7840,"Midwest","ND"],["Ohio","Ohio","Columbus",40.3888,-82.7649,"Midwest","OH"],["Oklahoma","Oklahoma","Oklahoma City",35.5653,-96.9289,"Sud","OK"],["Oregon","Oregon","Salem",44.5720,-122.0709,"Ouest","OR"],["Pennsylvania","Pennsylvanie","Harrisburg",40.5908,-77.2098,"Nord-Est","PA"],["Rhode Island","Rhode Island","Providence",41.6809,-71.5118,"Nord-Est","RI"],["South Carolina","Caroline du Sud","Columbia",33.8569,-80.9450,"Sud","SC"],["South Dakota","Dakota du Sud","Pierre",44.2998,-99.4388,"Midwest","SD"],["Tennessee","Tennessee","Nashville",35.7478,-86.6923,"Sud","TN"],["Texas","Texas","Austin",31.0545,-97.5635,"Sud","TX"],["Utah","Utah","Salt Lake City",40.1500,-111.8624,"Ouest","UT"],["Vermont","Vermont","Montpelier",44.0459,-72.7107,"Nord-Est","VT"],["Virginia","Virginie","Richmond",37.7693,-78.1700,"Sud","VA"],["Washington","Washington","Olympia",47.4009,-121.4905,"Ouest","WA"],["West Virginia","Virginie-Occidentale","Charleston",38.4912,-80.9545,"Sud","WV"],["Wisconsin","Wisconsin","Madison",44.2685,-89.6165,"Midwest","WI"],["Wyoming","Wyoming","Cheyenne",42.7560,-107.3025,"Ouest","WY"]
+].map(x=>({en:x[0],name:x[1],capital:x[2],lat:x[3],lon:x[4],region:x[5],abbr:x[6],flag:`https://commons.wikimedia.org/wiki/Special:FilePath/Flag%20of%20${encodeURIComponent(x[0])}.svg`}));
+const regionColors={"Nord-Est":"#8bb8e8","Midwest":"#a7cfa7","Sud":"#f2c879","Ouest":"#c2a8df"};
+const map=L.map("map").setView([39.3,-96],4);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap"}).addTo(map);
+const polygons=L.layerGroup().addTo(map);let geoLayer=null;const markers=L.layerGroup().addTo(map);
+function getState(en){return data.find(s=>s.en.toLowerCase()===String(en).toLowerCase()||s.name.toLowerCase()===String(en).toLowerCase())}
+function selectState(s,zoom=true){
+ document.getElementById("detail").innerHTML=`<strong>${s.name}</strong> (${s.abbr})<img class="flag-large" src="${s.flag}" alt="Drapeau de ${s.name}" onerror="this.style.display='none'"><div><b>Capitale :</b> ${s.capital}</div><div><b>Région :</b> ${s.region}</div><div><b>Nom anglais :</b> ${s.en}</div>`;
+ if(zoom)map.setView([s.lat,s.lon],Math.max(map.getZoom(),5));
+}
+function drawMap(){
+ if(geoLayer)geoLayer.remove();markers.clearLayers();
+ geoLayer=L.geoJSON(window.geoData,{style:f=>{const s=getState(f.properties.name);return{color:"#fff",weight:1.5,fillColor:s?regionColors[s.region]:"#d8e1eb",fillOpacity:.85}},onEachFeature:(f,l)=>{
+ const s=getState(f.properties.name);if(!s)return;
+ l.bindTooltip(s.name,{sticky:true});l.on("click",()=>selectState(s,false));
+ } }).addTo(map);
+ data.forEach(s=>{const m=L.circleMarker([s.lat,s.lon],{radius:4,color:"#fff",weight:1,fillColor:"#193d65",fillOpacity:1});m.bindTooltip(`${s.capital} — capitale de ${s.name}`);m.on("click",()=>selectState(s,false));m.addTo(markers)});
+}
+function renderList(){
+ const q=document.getElementById("search").value.toLocaleLowerCase("fr"),r=document.getElementById("region").value;
+ const found=data.filter(s=>(!q||`${s.name} ${s.en} ${s.capital} ${s.abbr}`.toLocaleLowerCase("fr").includes(q))&&(!r||s.region===r));
+ document.getElementById("shown-count").textContent=found.length;
+ const list=document.getElementById("state-list");list.replaceChildren();
+ found.forEach(s=>{const b=document.createElement("button");b.className="state-row";const img=document.createElement("img");img.src=s.flag;img.alt="";img.onerror=()=>img.style.visibility="hidden";const span=document.createElement("span");span.innerHTML=`<b>${s.name}</b><small>${s.capital} · ${s.region}</small>`;b.append(img,span);b.onclick=()=>selectState(s);list.append(b)});
+}
+document.getElementById("search").addEventListener("input",renderList);document.getElementById("region").addEventListener("change",renderList);
+renderList();
+fetch("https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json").then(r=>{if(!r.ok)throw Error();return r.json()}).then(g=>{window.geoData=g;drawMap()}).catch(()=>{document.getElementById("map").innerHTML="<p style='padding:20px'>Impossible de charger les contours. Vérifie ta connexion Internet.</p>"});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
+ const quiz=b.dataset.tab==="quiz";document.getElementById("explore-side").classList.toggle("hidden",quiz);document.getElementById("map-panel").classList.toggle("hidden",quiz);document.getElementById("quiz-panel").style.display=quiz?"block":"none";
+ if(!quiz)setTimeout(()=>map.invalidateSize(),100);
+});
+let questions=[],qi=0,score=0,streak=0,answered=false;
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+function makeQuestions(mode){
+ const states=shuffle(data).slice(0,10);
+ return states.map((s,i)=>{
+  const type=mode==="mixed"?["capital","state","flag"][i%3]:mode;
+  let prompt,correct,opts;
+  if(type==="capital"){prompt=`Quelle est la capitale de ${s.name} ?`;correct=s.capital;opts=shuffle([s.capital,...shuffle(data.filter(x=>x.capital!==s.capital)).slice(0,3).map(x=>x.capital)]);}
+  if(type==="state"){prompt=`Quel État est situé autour de cette capitale : ${s.capital} ?`;correct=s.name;opts=shuffle([s.name,...shuffle(data.filter(x=>x.name!==s.name)).slice(0,3).map(x=>x.name)]);}
+  if(type==="flag"){prompt=`À quel État appartient ce drapeau ?`;correct=s.name;opts=shuffle([s.name,...shuffle(data.filter(x=>x.name!==s.name)).slice(0,3).map(x=>x.name)]);}
+  return{s,type,prompt,correct,opts};
+ });
+}
+function startQuiz(){
+ const mode=document.getElementById("quiz-mode").value;questions=makeQuestions(mode);qi=0;score=0;streak=0;
+ document.getElementById("score").textContent=0;document.getElementById("streak").textContent=0;document.getElementById("next-question").classList.add("hidden");showQuestion();
+}
+function showQuestion(){
+ answered=false;const q=questions[qi];document.getElementById("question-number").textContent=`${qi+1}/10`;document.getElementById("progress-bar").style.width=`${qi*10}%`;
+ document.getElementById("feedback").style.display="none";document.getElementById("next-question").classList.add("hidden");
+ const c=document.getElementById("quiz-content");c.replaceChildren();
+ const p=document.createElement("h3");p.textContent=q.prompt;c.append(p);
+ if(q.type==="flag"){const img=document.createElement("img");img.src=q.s.flag;img.alt="Drapeau à identifier";img.className="flag-large";c.append(img)}
+ const grid=document.createElement("div");grid.className="answer-grid";
+ q.opts.forEach(v=>{const b=document.createElement("button");b.className="answer";b.textContent=v;b.onclick=()=>answer(v,b);grid.append(b)});c.append(grid);
+}
+function answer(value,button){
+ if(answered)return;answered=true;const q=questions[qi],ok=value===q.correct;
+ if(ok){score++;streak++}else streak=0;
+ document.getElementById("score").textContent=score;document.getElementById("streak").textContent=streak;
+ document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;if(b.textContent===q.correct)b.style.borderColor="#239653";if(b===button&&!ok)b.style.borderColor="#d44"});
+ const f=document.getElementById("feedback");f.style.display="block";f.className=ok?"good":"bad";
+ f.textContent=ok?`Bravo ! ${q.correct} est la bonne réponse.`:`Pas tout à fait. La bonne réponse est : ${q.correct}.`;
+ document.getElementById("next-question").textContent=qi===9?"Voir mon résultat":"Question suivante";document.getElementById("next-question").classList.remove("hidden");
+}
+document.getElementById("start-quiz").onclick=startQuiz;
+document.getElementById("next-question").onclick=()=>{
+ qi++;if(qi>=10){document.getElementById("progress-bar").style.width="100%";document.getElementById("quiz-content").innerHTML=`<h3>Partie terminée !</h3><p>Ton score : <strong>${score}/10</strong></p><p>${score>=8?"Excellent travail !":score>=5?"Bon début, continue à réviser !":"Recommence pour mieux mémoriser les États et leurs capitales."}</p><button class="primary" onclick="startQuiz()">Rejouer</button>`;document.getElementById("feedback").style.display="none";document.getElementById("next-question").classList.add("hidden")}else showQuestion();
+};
+</script></body></html>
