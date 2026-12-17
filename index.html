@@ -39,6 +39,10 @@ footer{max-width:1600px;margin:auto;padding:0 18px 18px;color:#64748b;font-size:
 .leaflet-popup-content{min-width:170px}.leaflet-popup-content img{width:130px;height:70px;object-fit:contain;margin-top:6px}
 @media(max-width:900px){main{grid-template-columns:1fr}#map{height:60vh;min-height:420px}#quiz-panel{grid-column:auto}}
 @media(max-width:520px){.answer-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+
+.party{display:inline-block;padding:3px 8px;border-radius:999px;font-weight:700;font-size:.88em}
+.party.rep{background:#fee2e2;color:#991b1b}
+.party.dem{background:#dbeafe;color:#1e40af}
 </style></head>
 <body>
 <header><h1>🇺🇸 Apprendre les États-Unis</h1><p>Explore les 50 États, découvre leurs drapeaux et leurs capitales, puis entraîne-toi avec un quiz.</p></header>
@@ -50,12 +54,12 @@ footer{max-width:1600px;margin:auto;padding:0 18px 18px;color:#64748b;font-size:
 <aside class="panel" id="explore-side">
 <h2>Explorer les États</h2>
 <div class="stats"><div class="stat"><b>50</b><span>États</span></div><div class="stat"><b>50</b><span>Capitales</span></div><div class="stat"><b id="shown-count">50</b><span>Résultats</span></div></div>
-<label for="search">Rechercher un État ou une capitale</label><input id="search" placeholder="Ex. Texas, Austin, Alaska…">
+<label for="search">Rechercher un État, une capitale ou un gouverneur</label><input id="search" placeholder="Ex. Texas, Austin, Alaska…">
 <label for="region">Filtrer par région</label><select id="region"><option value="">Toutes les régions</option><option>Nord-Est</option><option>Midwest</option><option>Sud</option><option>Ouest</option></select>
 <div class="legend">
 <span><i class="swatch" style="background:#8bb8e8"></i>Nord-Est</span><span><i class="swatch" style="background:#a7cfa7"></i>Midwest</span><span><i class="swatch" style="background:#f2c879"></i>Sud</span><span><i class="swatch" style="background:#c2a8df"></i>Ouest</span>
 </div>
-<h3>Fiche de l'État</h3><div id="detail" class="muted">Clique sur un État sur la carte ou dans la liste pour voir son drapeau et sa capitale.</div>
+<h3>Fiche de l'État</h3><div id="detail" class="muted">Clique sur un État sur la carte ou dans la liste pour voir son drapeau, sa capitale et son gouverneur.</div>
 <h3>Les 50 États</h3><div id="state-list"></div>
 </aside>
 <section class="panel mapbox" id="map-panel"><div id="map" aria-label="Carte interactive des 50 États américains"></div></section>
@@ -63,26 +67,32 @@ footer{max-width:1600px;margin:auto;padding:0 18px 18px;color:#64748b;font-size:
 <div class="quiz-card">
 <h2>🎯 Quiz : mémorise les États américains</h2>
 <p class="muted">Choisis un mode, réponds aux questions et observe ton score. Les questions sont mélangées à chaque nouvelle partie.</p>
-<label for="quiz-mode">Type de question</label><select id="quiz-mode"><option value="mixed">Mélange : capitale et emplacement</option><option value="capital">Trouver la capitale</option><option value="state">Trouver l'État sur la carte</option><option value="flag">Reconnaître le drapeau</option></select>
+<label for="quiz-mode">Type de question</label><select id="quiz-mode"><option value="mixed">Mélange : capitales, drapeaux et gouverneurs</option><option value="capital">Trouver la capitale</option><option value="state">Trouver l'État sur la carte</option><option value="flag">Reconnaître le drapeau</option><option value="governor">Trouver le gouverneur</option></select>
 <div class="stats"><div class="stat"><b id="score">0</b><span>Bonnes réponses</span></div><div class="stat"><b id="question-number">0/10</b><span>Question</span></div><div class="stat"><b id="streak">0</b><span>Série</span></div></div>
 <div class="progress"><span id="progress-bar"></span></div>
 <div id="quiz-content"><p>Prêt à tester tes connaissances ?</p><button class="primary" id="start-quiz">Commencer le quiz</button></div>
 <div id="feedback"></div><button class="primary hidden" id="next-question">Question suivante</button>
 </div></section>
 </main>
-<footer>Les limites des États sont fournies par un jeu de données GeoJSON public. Les drapeaux sont chargés depuis Wikimedia Commons. Une connexion Internet est nécessaire.</footer>
+<footer>Les gouverneurs sont indiqués selon la liste de la National Governors Association consultée le 17 décembre 2026 ; les titulaires peuvent changer. Partis des gouverneurs recensés au 17 décembre 2026 ; les titulaires et affiliations peuvent changer. Les limites des États sont fournies par un jeu de données GeoJSON public. Les drapeaux sont chargés depuis Wikimedia Commons. Une connexion Internet est nécessaire.</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const data=[
 ["Alabama","Alabama","Montgomery",32.8067,-86.7911,"Sud","AL"],["Alaska","Alaska","Juneau",61.3707,-152.4044,"Ouest","AK"],["Arizona","Arizona","Phoenix",33.7298,-111.4312,"Ouest","AZ"],["Arkansas","Arkansas","Little Rock",34.9697,-92.3731,"Sud","AR"],["California","Californie","Sacramento",36.1162,-119.6816,"Ouest","CA"],["Colorado","Colorado","Denver",39.0598,-105.3111,"Ouest","CO"],["Connecticut","Connecticut","Hartford",41.5978,-72.7554,"Nord-Est","CT"],["Delaware","Delaware","Dover",39.3185,-75.5071,"Sud","DE"],["Florida","Floride","Tallahassee",27.7663,-81.6868,"Sud","FL"],["Georgia","Géorgie","Atlanta",33.0406,-83.6431,"Sud","GA"],["Hawaii","Hawaï","Honolulu",21.0943,-157.4983,"Ouest","HI"],["Idaho","Idaho","Boise",44.2405,-114.4788,"Ouest","ID"],["Illinois","Illinois","Springfield",40.3495,-88.9861,"Midwest","IL"],["Indiana","Indiana","Indianapolis",39.8494,-86.2583,"Midwest","IN"],["Iowa","Iowa","Des Moines",42.0115,-93.2105,"Midwest","IA"],["Kansas","Kansas","Topeka",38.5266,-96.7265,"Midwest","KS"],["Kentucky","Kentucky","Frankfort",37.6681,-84.6701,"Sud","KY"],["Louisiana","Louisiane","Baton Rouge",31.1695,-91.8678,"Sud","LA"],["Maine","Maine","Augusta",44.6939,-69.3819,"Nord-Est","ME"],["Maryland","Maryland","Annapolis",39.0639,-76.8021,"Sud","MD"],["Massachusetts","Massachusetts","Boston",42.2302,-71.5301,"Nord-Est","MA"],["Michigan","Michigan","Lansing",43.3266,-84.5361,"Midwest","MI"],["Minnesota","Minnesota","Saint Paul",45.6945,-93.9002,"Midwest","MN"],["Mississippi","Mississippi","Jackson",32.7416,-89.6787,"Sud","MS"],["Missouri","Missouri","Jefferson City",38.4561,-92.2884,"Midwest","MO"],["Montana","Montana","Helena",46.9219,-110.4544,"Ouest","MT"],["Nebraska","Nebraska","Lincoln",41.1254,-98.2681,"Midwest","NE"],["Nevada","Nevada","Carson City",38.3135,-117.0554,"Ouest","NV"],["New Hampshire","New Hampshire","Concord",43.4525,-71.5639,"Nord-Est","NH"],["New Jersey","New Jersey","Trenton",40.2989,-74.5210,"Nord-Est","NJ"],["New Mexico","Nouveau-Mexique","Santa Fe",34.8405,-106.2485,"Ouest","NM"],["New York","New York","Albany",42.1657,-74.9481,"Nord-Est","NY"],["North Carolina","Caroline du Nord","Raleigh",35.6301,-79.8064,"Sud","NC"],["North Dakota","Dakota du Nord","Bismarck",47.5289,-99.7840,"Midwest","ND"],["Ohio","Ohio","Columbus",40.3888,-82.7649,"Midwest","OH"],["Oklahoma","Oklahoma","Oklahoma City",35.5653,-96.9289,"Sud","OK"],["Oregon","Oregon","Salem",44.5720,-122.0709,"Ouest","OR"],["Pennsylvania","Pennsylvanie","Harrisburg",40.5908,-77.2098,"Nord-Est","PA"],["Rhode Island","Rhode Island","Providence",41.6809,-71.5118,"Nord-Est","RI"],["South Carolina","Caroline du Sud","Columbia",33.8569,-80.9450,"Sud","SC"],["South Dakota","Dakota du Sud","Pierre",44.2998,-99.4388,"Midwest","SD"],["Tennessee","Tennessee","Nashville",35.7478,-86.6923,"Sud","TN"],["Texas","Texas","Austin",31.0545,-97.5635,"Sud","TX"],["Utah","Utah","Salt Lake City",40.1500,-111.8624,"Ouest","UT"],["Vermont","Vermont","Montpelier",44.0459,-72.7107,"Nord-Est","VT"],["Virginia","Virginie","Richmond",37.7693,-78.1700,"Sud","VA"],["Washington","Washington","Olympia",47.4009,-121.4905,"Ouest","WA"],["West Virginia","Virginie-Occidentale","Charleston",38.4912,-80.9545,"Sud","WV"],["Wisconsin","Wisconsin","Madison",44.2685,-89.6165,"Midwest","WI"],["Wyoming","Wyoming","Cheyenne",42.7560,-107.3025,"Ouest","WY"]
 ].map(x=>({en:x[0],name:x[1],capital:x[2],lat:x[3],lon:x[4],region:x[5],abbr:x[6],flag:`https://commons.wikimedia.org/wiki/Special:FilePath/Flag%20of%20${encodeURIComponent(x[0])}.svg`}));
+const governors={
+"Alabama":"Kay Ivey","Alaska":"Jonathan Kreiss-Tomkins","Arizona":"Katie Hobbs","Arkansas":"Sarah Huckabee Sanders","California":"Gavin Newsom","Colorado":"Jared Polis","Connecticut":"Ned Lamont","Delaware":"Matt Meyer","Florida":"Ron DeSantis","Georgia":"Brian Kemp","Hawaii":"Josh Green","Idaho":"Brad Little","Illinois":"JB Pritzker","Indiana":"Mike Braun","Iowa":"Kim Reynolds","Kansas":"Laura Kelly","Kentucky":"Andy Beshear","Louisiana":"Jeff Landry","Maine":"Janet Mills","Maryland":"Wes Moore","Massachusetts":"Maura Healey","Michigan":"Gretchen Whitmer","Minnesota":"Tim Walz","Mississippi":"Tate Reeves","Missouri":"Mike Kehoe","Montana":"Greg Gianforte","Nebraska":"Jim Pillen","Nevada":"Joe Lombardo","New Hampshire":"Kelly Ayotte","New Jersey":"Mikie Sherrill","New Mexico":"Michelle Lujan Grisham","New York":"Kathy Hochul","North Carolina":"Josh Stein","North Dakota":"Kelly Armstrong","Ohio":"Mike DeWine","Oklahoma":"Kevin Stitt","Oregon":"Tina Kotek","Pennsylvania":"Josh Shapiro","Rhode Island":"Dan McKee","South Carolina":"Henry McMaster","South Dakota":"Larry Rhoden","Tennessee":"Bill Lee","Texas":"Greg Abbott","Utah":"Spencer Cox","Vermont":"Phil Scott","Virginia":"Abigail Spanberger","Washington":"Bob Ferguson","West Virginia":"Patrick Morrisey","Wisconsin":"Tony Evers","Wyoming":"Mark Gordon"};
+
+const republicanStates=new Set(["Alabama","Arkansas","Florida","Georgia","Idaho","Indiana","Iowa","Louisiana","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","North Dakota","Ohio","Oklahoma","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","West Virginia","Wyoming"]);
+data.forEach(s=>{s.governor=governors[s.en];s.party=republicanStates.has(s.en)?"Républicain":"Démocrate";});
+
 const regionColors={"Nord-Est":"#8bb8e8","Midwest":"#a7cfa7","Sud":"#f2c879","Ouest":"#c2a8df"};
 const map=L.map("map").setView([39.3,-96],4);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap"}).addTo(map);
 const polygons=L.layerGroup().addTo(map);let geoLayer=null;const markers=L.layerGroup().addTo(map);
 function getState(en){return data.find(s=>s.en.toLowerCase()===String(en).toLowerCase()||s.name.toLowerCase()===String(en).toLowerCase())}
 function selectState(s,zoom=true){
- document.getElementById("detail").innerHTML=`<strong>${s.name}</strong> (${s.abbr})<img class="flag-large" src="${s.flag}" alt="Drapeau de ${s.name}" onerror="this.style.display='none'"><div><b>Capitale :</b> ${s.capital}</div><div><b>Région :</b> ${s.region}</div><div><b>Nom anglais :</b> ${s.en}</div>`;
+ document.getElementById("detail").innerHTML=`<strong>${s.name}</strong> (${s.abbr})<img class="flag-large" src="${s.flag}" alt="Drapeau de ${s.name}" onerror="this.style.display='none'"><div><b>Capitale :</b> ${s.capital}</div><div><b>Gouverneur :</b> ${s.governor}</div><div><b>Parti :</b> <span class="party ${s.party==='Républicain'?'rep':'dem'}">${s.party}</span></div><div><b>Région :</b> ${s.region}</div><div><b>Nom anglais :</b> ${s.en}</div>`;
  if(zoom)map.setView([s.lat,s.lon],Math.max(map.getZoom(),5));
 }
 function drawMap(){
@@ -95,10 +105,10 @@ function drawMap(){
 }
 function renderList(){
  const q=document.getElementById("search").value.toLocaleLowerCase("fr"),r=document.getElementById("region").value;
- const found=data.filter(s=>(!q||`${s.name} ${s.en} ${s.capital} ${s.abbr}`.toLocaleLowerCase("fr").includes(q))&&(!r||s.region===r));
+ const found=data.filter(s=>(!q||`${s.name} ${s.en} ${s.capital} ${s.abbr} ${s.governor} ${s.party}`.toLocaleLowerCase("fr").includes(q))&&(!r||s.region===r));
  document.getElementById("shown-count").textContent=found.length;
  const list=document.getElementById("state-list");list.replaceChildren();
- found.forEach(s=>{const b=document.createElement("button");b.className="state-row";const img=document.createElement("img");img.src=s.flag;img.alt="";img.onerror=()=>img.style.visibility="hidden";const span=document.createElement("span");span.innerHTML=`<b>${s.name}</b><small>${s.capital} · ${s.region}</small>`;b.append(img,span);b.onclick=()=>selectState(s);list.append(b)});
+ found.forEach(s=>{const b=document.createElement("button");b.className="state-row";const img=document.createElement("img");img.src=s.flag;img.alt="";img.onerror=()=>img.style.visibility="hidden";const span=document.createElement("span");span.innerHTML=`<b>${s.name}</b><small>${s.capital} · ${s.governor} · ${s.party}</small>`;b.append(img,span);b.onclick=()=>selectState(s);list.append(b)});
 }
 document.getElementById("search").addEventListener("input",renderList);document.getElementById("region").addEventListener("change",renderList);
 renderList();
@@ -113,11 +123,12 @@ const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 function makeQuestions(mode){
  const states=shuffle(data).slice(0,10);
  return states.map((s,i)=>{
-  const type=mode==="mixed"?["capital","state","flag"][i%3]:mode;
+  const type=mode==="mixed"?["capital","state","flag","governor"][i%4]:mode;
   let prompt,correct,opts;
   if(type==="capital"){prompt=`Quelle est la capitale de ${s.name} ?`;correct=s.capital;opts=shuffle([s.capital,...shuffle(data.filter(x=>x.capital!==s.capital)).slice(0,3).map(x=>x.capital)]);}
   if(type==="state"){prompt=`Quel État est situé autour de cette capitale : ${s.capital} ?`;correct=s.name;opts=shuffle([s.name,...shuffle(data.filter(x=>x.name!==s.name)).slice(0,3).map(x=>x.name)]);}
   if(type==="flag"){prompt=`À quel État appartient ce drapeau ?`;correct=s.name;opts=shuffle([s.name,...shuffle(data.filter(x=>x.name!==s.name)).slice(0,3).map(x=>x.name)]);}
+  if(type==="governor"){prompt=`Qui est le gouverneur de ${s.name} ?`;correct=s.governor;opts=shuffle([s.governor,...shuffle(data.filter(x=>x.governor!==s.governor)).slice(0,3).map(x=>x.governor)]);}
   return{s,type,prompt,correct,opts};
  });
 }
